@@ -1,0 +1,83 @@
+version: '3.9'
+
+services:
+
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
+    restart: always
+
+    command: mongod --replSet rs0 --bind_ip_all
+
+    ports:
+      - "27017:27017"
+
+    volumes:
+      - mongo_data:/data/db
+
+    networks:
+      - ecommerce-net
+
+  mongodb2:
+    image: mongo:7
+    container_name: mongodb2
+    restart: always
+
+    command: mongod --replSet rs0 --bind_ip_all
+
+    ports:
+      - "27018:27017"
+
+    volumes:
+      - mongo2_data:/data/db
+
+    networks:
+      - ecommerce-net
+
+  neo4j:
+    image: neo4j:5
+    container_name: neo4j
+    restart: always
+
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+
+    environment:
+      - NEO4J_AUTH=neo4j/password123
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_apoc_export_file_enabled=true
+      - NEO4J_apoc_import_file_enabled=true
+
+    volumes:
+      - neo4j_data:/data
+
+    networks:
+      - ecommerce-net
+
+  app:
+    build: ./app
+    container_name: python-app
+    restart: always
+
+    depends_on:
+      - mongodb
+      - mongodb2
+      - neo4j
+
+    volumes:
+      - ./scripts:/scripts
+      - ./datasets:/scripts/datasets
+
+    networks:
+      - ecommerce-net
+
+    tty: true
+
+volumes:
+  mongo_data:
+  mongo2_data:
+  neo4j_data:
+
+networks:
+  ecommerce-net:
